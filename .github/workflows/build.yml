@@ -1,0 +1,40 @@
+
+name: Build XiaoZhi Robot Firmware
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract source ZIP
+        run: |
+          python -m zipfile -e xiaozhi-esp32-l298n-modified.zip source
+
+      - name: Build firmware
+        working-directory: source/xiaozhi-esp32-main
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          python scripts/build.py bread-compact-esp32 --name bread-compact-esp32
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaozhi-robot-firmware
+          path: source/xiaozhi-esp32-main/build/merged-binary.bin
+          if-no-files-found: error
+          
